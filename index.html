@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meta de Peso — Perder 10 kg até 10/04/2027</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; color: #1a1a1a; }
+  h1 { font-size: 1.6rem; margin-bottom: .25rem; }
+  p.muted { color: #666; margin-top: 0; }
+  .card { border: 1px solid #ddd; border-radius: 12px; padding: 1rem; margin: 1rem 0; }
+  .bar { background: #eee; border-radius: 999px; height: 16px; overflow: hidden; }
+  .bar > div { background: #2e7d32; height: 100%; width: 0%; }
+  .big { font-size: 2rem; font-weight: 700; }
+  label { display: block; margin: .5rem 0 .25rem; font-weight: 600; }
+  input, button { font: inherit; padding: .5rem .75rem; border-radius: 8px; border: 1px solid #bbb; }
+  button { background: #1a1a1a; color: #fff; border-color: #1a1a1a; cursor: pointer; }
+  button.secondary { background: #fff; color: #1a1a1a; }
+  table { width: 100%; border-collapse: collapse; margin-top: .5rem; }
+  td, th { border-bottom: 1px solid #eee; padding: .4rem 0; text-align: left; }
+  td:last-child, th:last-child { text-align: right; }
+</style>
+</head>
+<body>
+  <h1>Meta de peso</h1>
+  <p class="muted">Perder 10 kg até 10 de abril de 2027 · início em 8 de dezembro de 2026</p>
+
+  <div class="card">
+    <div>Perdido até agora</div>
+    <div class="big"><span id="lost">—</span> kg</div>
+    <div class="bar"><div id="bar"></div></div>
+    <p id="summary">Registe o seu peso inicial para começar.</p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Registar pesagem</h2>
+    <form id="form">
+      <label for="date">Data</label>
+      <input id="date" type="date" required>
+      <label for="weight">Peso (kg)</label>
+      <input id="weight" type="number" step="0.1" min="30" max="300" placeholder="ex.: 85,4" required>
+      <p><button type="submit">Guardar pesagem</button></p>
+    </form>
+    <p class="muted">Os dados ficam guardados apenas no seu navegador (localStorage). Nada é enviado para nenhum servidor por esta página.</p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Histórico</h2>
+    <table>
+      <thead><tr><th>Data</th><th>Peso</th></tr></thead>
+      <tbody id="history"><tr><td colspan="2">Ainda sem registos.</td></tr></tbody>
+    </table>
+    <p><button class="secondary" id="clear">Apagar histórico</button></p>
+  </div>
+
+<script>
+const KEY = 'weight-goal-entries-v1';
+const GOAL_KG = 10;
+const TARGET = new Date('2027-04-10T00:00:00');
+function load() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } }
+function save(entries) { localStorage.setItem(KEY, JSON.stringify(entries)); }
+function render() {
+  const entries = load().slice().sort((a,b) => a.date.localeCompare(b.date));
+  const tbody = document.getElementById('history');
+  if (!entries.length) {
+    tbody.innerHTML = '<tr><td colspan="2">Ainda sem registos.</td></tr>';
+    document.getElementById('lost').textContent = '—';
+    document.getElementById('bar').style.width = '0%';
+    document.getElementById('summary').textContent = 'Registe o seu peso inicial para começar.';
+    return;
+  }
+  tbody.innerHTML = entries.map(e => `<tr><td>${e.date}</td><td>${Number(e.weight).toFixed(1)} kg</td></tr>`).reverse().join('');
+  const first = entries[0].weight, last = entries[entries.length-1].weight;
+  const lost = Math.max(0, first - last);
+  document.getElementById('lost').textContent = lost.toFixed(1);
+  document.getElementById('bar').style.width = Math.min(100, lost / GOAL_KG * 100) + '%';
+  const remaining = Math.max(0, GOAL_KG - lost);
+  const daysLeft = Math.max(0, Math.ceil((TARGET - new Date()) / 86400000));
+  document.getElementById('summary').textContent =
+    remaining === 0 ? 'Meta atingida — parabéns!' :
+    `Faltam ${remaining.toFixed(1)} kg para a meta · ${daysLeft} dias até 10/04/2027.`;
+}
+document.getElementById('date').valueAsDate = new Date();
+document.getElementById('form').addEventListener('submit', e => {
+  e.preventDefault();
+  const date = document.getElementById('date').value;
+  const weight = parseFloat(document.getElementById('weight').value);
+  if (!date || !weight) return;
+  const entries = load().filter(x => x.date !== date);
+  entries.push({ date, weight });
+  save(entries);
+  document.getElementById('weight').value = '';
+  render();
+});
+document.getElementById('clear').addEventListener('click', () => {
+  if (confirm('Apagar todo o histórico guardado neste navegador?')) { save([]); render(); }
+});
+render();
+</script>
+</body>
+</html>
